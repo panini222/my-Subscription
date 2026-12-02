@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f7f5">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Subscriptions</title>
 <style>
 :root{--bg:#f7f7f5;--card:#fff;--ink:#252723;--muted:#858980;--line:#e9eae5;--accent:#526b5b;--soft:#edf2ed;--danger:#a15d58}
@@ -140,6 +142,9 @@ document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{
  currentFilter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render();
 });
 load();render();
+</script>
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
 </script>
 </body>
 </html>
