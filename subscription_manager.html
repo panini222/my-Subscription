@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f7f5">
+<title>Subscriptions</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#252723;--muted:#858980;--line:#e9eae5;--accent:#526b5b;--soft:#edf2ed;--danger:#a15d58}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+main{max-width:620px;margin:auto;padding:28px 18px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+h1{font-size:25px;letter-spacing:.02em;margin:0;font-weight:650}
+.subtitle{font-size:11px;letter-spacing:.18em;color:var(--muted);margin-top:5px}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.add{border:0;border-radius:999px;background:var(--accent);color:white;padding:11px 17px;font-size:13px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:24px}
+.sum-card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:17px}
+.sum-label{font-size:12px;color:var(--muted)}
+.sum-value{font-size:25px;font-weight:650;letter-spacing:-.03em;margin-top:7px;font-variant-numeric:tabular-nums}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:22px 2px 12px}
+.section-head h2{font-size:15px;margin:0;font-weight:650}
+.count{font-size:11px;color:var(--muted)}
+.filters{display:flex;gap:7px;margin-bottom:12px}
+.filter{border:1px solid var(--line);background:transparent;color:var(--muted);padding:7px 13px;border-radius:99px;font-size:12px}
+.filter.active{background:var(--soft);border-color:#d7e1d8;color:var(--accent)}
+.list{display:grid;gap:9px}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px}
+.symbol{width:42px;height:42px;border-radius:12px;background:#f0f1ed;display:grid;place-items:center;color:#687468;font-size:17px;flex:none}
+.info{min-width:0;flex:1}
+.name{font-size:14px;font-weight:620;overflow-wrap:anywhere}
+.meta{font-size:11px;color:var(--muted);margin-top:4px}
+.price{text-align:right;font-size:14px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+.price small{display:block;font-size:10px;font-weight:400;color:var(--muted);margin-top:3px}
+.item.inactive .name,.item.inactive .price{text-decoration:line-through;color:#a5a8a1}
+.item.inactive{opacity:.72}
+.actions{display:flex;gap:5px;margin-left:3px}
+.icon-btn{border:0;background:transparent;color:var(--muted);padding:6px;font-size:14px}
+.empty{padding:28px 14px;text-align:center;color:var(--muted);font-size:13px;background:var(--card);border:1px dashed var(--line);border-radius:15px}
+.note{font-size:11px;color:var(--muted);line-height:1.7;margin-top:17px}
+dialog{border:0;border-radius:20px;padding:0;width:min(92vw,440px);box-shadow:0 18px 60px #0002}
+dialog::backdrop{background:#20251f66}
+.modal{padding:22px}
+.modal h2{font-size:18px;margin:0 0 17px}
+.field{display:grid;gap:6px;margin:12px 0}
+.field label{font-size:12px;color:var(--muted)}
+.field input,.field select{width:100%;border:1px solid var(--line);border-radius:10px;background:white;padding:11px;color:var(--ink)}
+.row-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.secondary{border:1px solid var(--line);background:white;border-radius:999px;padding:10px 15px;font-size:13px}
+.save{border:0;background:var(--accent);color:white;border-radius:999px;padding:10px 18px;font-size:13px}
+footer{text-align:center;font-size:10px;color:#a0a39b;margin-top:35px}
+@media(max-width:380px){main{padding:22px 13px}.sum-value{font-size:22px}.actions{gap:0}.icon-btn{padding:5px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>Subscriptions</h1><div class="subtitle">MY SUBSCRIPTION LIST</div></div>
+ <button class="add" id="addBtn">＋ 追加</button>
+</header>
+<section class="summary">
+ <div class="sum-card"><div class="sum-label">毎月の支払い</div><div class="sum-value" id="monthlyTotal">¥0</div></div>
+ <div class="sum-card"><div class="sum-label">毎年の支払い</div><div class="sum-value" id="yearlyTotal">¥0</div></div>
+</section>
+<div class="section-head"><h2>サービス一覧</h2><span class="count" id="count">0件</span></div>
+<div class="filters">
+ <button class="filter active" data-filter="all">すべて</button>
+ <button class="filter" data-filter="active">加入中</button>
+ <button class="filter" data-filter="inactive">解約済み</button>
+</div>
+<section class="list" id="list"></section>
+<p class="note">解約済みのサービスは一覧に残り、取り消し線で表示されます。料金は合計に含まれません。データはこのブラウザ内に保存されます。</p>
+<footer>PERSONAL SUBSCRIPTION MANAGER</footer>
+</main>
+<dialog id="editor">
+<form class="modal" id="form" method="dialog">
+ <h2 id="modalTitle">サービスを追加</h2>
+ <input type="hidden" id="editId">
+ <div class="field"><label for="service">サービス名</label><input id="service" maxlength="60" placeholder="例：動画配信サービス" required></div>
+ <div class="row-fields">
+  <div class="field"><label for="amount">料金（円）</label><input id="amount" type="number" min="0" step="1" placeholder="980" required></div>
+  <div class="field"><label for="cycle">支払周期</label><select id="cycle"><option value="monthly">毎月</option><option value="yearly">毎年</option></select></div>
+ </div>
+ <div class="field"><label for="date">支払日・更新日（任意）</label><input id="date" placeholder="例：毎月15日 / 12月1日"></div>
+ <div class="field"><label for="status">状態</label><select id="status"><option value="active">加入中</option><option value="inactive">解約済み</option></select></div>
+ <div class="modal-actions"><button type="button" class="secondary" id="cancelBtn">キャンセル</button><button class="save" type="submit">保存する</button></div>
+</form>
+</dialog>
+<script>
+const KEY='my-subscriptions-v1';
+let entries=[];
+let currentFilter='all';
+const $=id=>document.getElementById(id);
+const yen=n=>'¥'+Number(n||0).toLocaleString('ja-JP');
+function load(){try{entries=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{entries=[]}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(entries));render()}
+function render(){
+ const active=entries.filter(x=>x.status==='active');
+ $('monthlyTotal').textContent=yen(active.filter(x=>x.cycle==='monthly').reduce((s,x)=>s+Number(x.amount),0));
+ $('yearlyTotal').textContent=yen(active.filter(x=>x.cycle==='yearly').reduce((s,x)=>s+Number(x.amount),0));
+ const shown=entries.filter(x=>currentFilter==='all'||x.status===currentFilter);
+ $('count').textContent=shown.length+'件';
+ $('list').innerHTML='';
+ if(!shown.length){$('list').innerHTML='<div class="empty">まだ登録がありません。<br>「＋ 追加」からサービスを登録できます。</div>';return}
+ shown.forEach(x=>{
+  const el=document.createElement('article');el.className='item'+(x.status==='inactive'?' inactive':'');
+  const symbol=document.createElement('div');symbol.className='symbol';symbol.textContent=x.name.trim().charAt(0)||'•';
+  const info=document.createElement('div');info.className='info';
+  const name=document.createElement('div');name.className='name';name.textContent=x.name;
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=(x.cycle==='monthly'?'毎月':'毎年')+(x.date?'・'+x.date:'')+' ・ '+(x.status==='active'?'加入中':'解約済み');
+  info.append(name,meta);
+  const price=document.createElement('div');price.className='price';price.textContent=yen(x.amount);
+  const small=document.createElement('small');small.textContent=x.cycle==='monthly'?'月額':'年額';price.append(small);
+  const actions=document.createElement('div');actions.className='actions';
+  const edit=document.createElement('button');edit.className='icon-btn';edit.textContent='編集';edit.setAttribute('aria-label','編集');edit.onclick=()=>openEditor(x.id);
+  const toggle=document.createElement('button');toggle.className='icon-btn';toggle.textContent=x.status==='active'?'解約':'再開';toggle.onclick=()=>{x.status=x.status==='active'?'inactive':'active';persist()};
+  actions.append(edit,toggle);el.append(symbol,info,price,actions);$('list').append(el);
+ });
+}
+function openEditor(id){
+ const x=entries.find(v=>v.id===id);
+ $('modalTitle').textContent=x?'サービスを編集':'サービスを追加';
+ $('editId').value=x?.id||'';$('service').value=x?.name||'';$('amount').value=x?.amount??'';
+ $('cycle').value=x?.cycle||'monthly';$('date').value=x?.date||'';$('status').value=x?.status||'active';
+ $('editor').showModal();
+}
+$('addBtn').onclick=()=>openEditor();
+$('cancelBtn').onclick=()=>$('editor').close();
+$('form').onsubmit=e=>{
+ e.preventDefault();
+ const id=$('editId').value;
+ const item={id:id||String(Date.now()),name:$('service').value.trim(),amount:Number($('amount').value),cycle:$('cycle').value,date:$('date').value.trim(),status:$('status').value};
+ if(id){entries=entries.map(x=>x.id===id?item:x)}else{entries.push(item)}
+ persist();$('editor').close();
+};
+document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{
+ currentFilter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render();
+});
+load();render();
+</script>
+</body>
+</html>
